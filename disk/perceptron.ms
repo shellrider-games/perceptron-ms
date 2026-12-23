@@ -1,3 +1,5 @@
+clear
+
 switchImage = file.loadImage("images/SWITCH_on_off.png")
 switchOnImage = switchImage.getImage(0,128,128,128)
 switchOffImage = switchImage.getImage(0,0,128,128)
@@ -9,42 +11,72 @@ ledOnImage = ledImage.getImage(0,0,23,23)
 toggleOnSound = file.loadSound("sfx/switchOn.wav")
 toggleOffSound = file.loadSound("sfx/switchOff.wav")
 
-ledSprite = new Sprite
-ledSprite.image = ledOffImage
-ledSprite.x = 494
-ledSprite.y = 340
-display(4).sprites.push ledSprite
+Toggle = {}
+Toggle.state = false
+Toggle.switchSprite = null
+Toggle.ledSprite = null
+Toggle.x = 0
+Toggle.y = 0
 
-switchSprite = new Sprite
-switchSprite.image = switchOffImage
-switchSprite.scale = [0.5,0.5]
-switchSprite.x = 480
-switchSprite.y = 320
-switchSprite.localBounds = new Bounds
-switchSprite.localBounds.width = switchSprite.image.width
-switchSprite.localBounds.height = switchSprite.image.height
-display(4).sprites.push switchSprite
+Toggle.init = function(x, y, state = false)
+    self.x = x
+    self.y = y
+    self.state = state
+    self.switchSprite = new Sprite
+    self.ledSprite = new Sprite
+    self.switchSprite.scale = [0.5, 0.5]
+    if  self.state then
+        self.switchSprite.image = switchOnImage
+        self.ledSprite.image = ledOnImage
+    else
+        self.switchSprite.image = switchOffImage
+        self.ledSprite.image = ledOffImage
+    end if
+    self.switchSprite.x = self.x
+    self.switchSprite.y = self.y
+    self.ledSprite.x = self.x + 14
+    self.ledSprite.y = self.y + 20
+    self.switchSprite.localBounds = new Bounds
+    self.switchSprite.localBounds.width = self.switchSprite.image.width
+    self.switchSprite.localBounds.height = self.switchSprite.image.height
+    display(4).sprites.push self.ledSprite
+    display(4).sprites.push self.switchSprite
+end function
 
+Toggle.containsMouse = function
+    return self.switchSprite.contains(mouse)
+end function
 
+Toggle.toggleState = function
+    self.state = not self.state
+    if self.state then
+        self.switchSprite.image = switchOnImage
+        self.ledSprite.image = ledOnImage
+    else
+        self.switchSprite.image = switchOffImage
+        self.ledSprite.image = ledOffImage
+    end if
+end function
+
+toggles = []
+for i in range(0,15)
+    noob = new Toggle
+    x = (i % 4) * 64 + 64 
+    y = floor(i/4) * 64 + 64
+    noob.init x, y
+    toggles.push noob
+end for
 
 wasDown = false
-toggleOn = false
 while true
-    isDown = mouse.button
-    if isDown and not wasDown then
-        if switchSprite.contains(mouse) then
-            if toggleOn then
-                toggleOffSound.play
-                switchSprite.image = switchOffImage
-                ledSprite.image = ledOffImage
-                toggleOn = false
-            else
-                toggleOnSound.play
-                switchSprite.image = switchOnImage
-                ledSprite.image = ledOnImage
-                toggleOn = true
-            end if
-        end if
+    mouseDown = mouse.button
+    if mouseDown and not wasDown then
+        for toggle in toggles
+            if toggle.containsMouse then toggle.toggleState
+        end for
     end if
-    wasDown = isDown
+    wasDown = mouseDown
+    yield
 end while
+
+clear
