@@ -1,6 +1,7 @@
 import "mathUtil"
 
 clear
+gfx.drawImage file.loadImage("images/background.png"), 0, 0
 
 switchImage = file.loadImage("images/SWITCH_on_off.png")
 switchOnImage = switchImage.getImage(0,128,128,128)
@@ -10,8 +11,13 @@ ledOffImage = ledImage.getImage(0,23,23,23)
 ledOnImage = ledImage.getImage(0,0,23,23)
 
 knobBaseImage = file.loadImage("images/base.png")
-knobDialImage = file.loadImage("images/knob.png")
+knobImage = file.loadImage("images/knob.png")
+knobIndicatorImage = file.loadImage("images/indicator.png")
 
+meterBaseImage = file.loadImage("images/meter_1_case_face.png")
+meterNeedleImage = file.loadImage("images/meter_2_needle.png")
+meterCoverImage = file.loadImage("images/meter_3_front_cover.png")
+meterGlassImage = file.loadImage("images/meter_4_glass.png")
 
 toggleOnSound = file.loadSound("sfx/switchOn.wav")
 toggleOffSound = file.loadSound("sfx/switchOff.wav")
@@ -63,6 +69,64 @@ Toggle.toggleState = function
     end if
 end function
 
+Knob = {}
+Knob.x = 0
+Knob.y = 0
+Knob.value = 0
+Knob.rotation = 0
+Knob.clicked = false
+Knob.lastMousePosition = {"x" : -1, "y":-1}
+Knob.lastValue = 0
+
+Knob.init = function(x,y, rotation)
+    self.x = x
+    self.y = y
+    self.rotation = rotation
+    self.bounds = new Bounds
+    self.bounds.x = x
+    self.bounds.y = y
+    self.bounds.width = 43
+    self.bounds.height = 43
+    self.baseSprite = new Sprite
+    self.baseSprite.image = knobBaseImage
+    self.baseSprite.x = x
+    self.baseSprite.y = y
+    self.knobSprite = new Sprite
+    self.knobSprite.image = knobImage
+    self.knobSprite.x = x
+    self.knobSprite.y = y
+    self.indicatorSprite = new Sprite
+    self.indicatorSprite.image = knobIndicatorImage
+    self.indicatorSprite.x = x
+    self.indicatorSprite.y = y
+    self.baseSprite.scale = [0.5,0.5]
+    self.knobSprite.scale = [0.5,0.5]
+    self.indicatorSprite.scale = [0.5,0.5]
+    display(4).sprites.push self.baseSprite
+    display(4).sprites.push self.knobSprite
+    display(4).sprites.push self.indicatorSprite
+end function
+
+Knob.rotate = function(value)
+    self.value = mathUtil.clamp(value, -10, 10)
+    self.rotation = self.value * 13
+end function
+
+Knob.checkClick = function
+    if self.bounds.contains(mouse) then
+        self.clicked = true
+        self.lastMousePosition.x = mouse.x
+        self.lastMousePosition.y = mouse.y
+        self.lastValue = self.value
+    end if
+end function
+
+Knob.checkRotate = function
+    if not self.clicked then return
+    self.rotate self.lastValue - (mouse.x - self.lastMousePosition.x) * 0.1
+    self.indicatorSprite.rotation = self.rotation
+end function
+
 toggles = []
 for i in range(0,15)
     noob = new Toggle
@@ -72,49 +136,75 @@ for i in range(0,15)
     toggles.push noob
 end for
 
-knob = {}
-knob.rotation = 0
-knob.bounds = new Bounds
-knob.bounds.x = 480
-knob.bounds.y = 320
-knob.bounds.width = 86
-knob.bounds.height = 86
-knob.baseSprite = new Sprite
-knob.baseSprite.image = knobBaseImage
-knob.baseSprite.x = 480
-knob.baseSprite.y = 320
-knob.knobSprite = new Sprite
-knob.knobSprite.image = knobDialImage
-knob.knobSprite.x = 480
-knob.knobSprite.y = 320
-display(4).sprites.push knob.baseSprite
-display(4).sprites.push knob.knobSprite
-knob.rotate = function(value)
-    knob.rotation = mathUtil.clamp(value, -130, 130)
+knobs = []
+for i in range(0,15)
+    noob = new Knob
+    x = (i % 4) * 64 + 360 
+    y = floor(i/4) * 64 + 64
+    noob.init x, y, 0
+    knobs.push noob
+end for
+
+calculateOutputValue = function
+    value = 0
+    for i in range(0,15)
+        if toggles[i].state then
+            value = value + knobs[i].value
+        end if
+    end for
+    return value
 end function
 
+meterBase = new Sprite
+meterBase.image = meterBaseImage
+meterBase.x = 780
+meterBase.y = 140
+meterBase.scale = [0.5,0.5]
+display(4).sprites.push meterBase
+
+meterNeedle = new Sprite
+meterNeedle.image = meterNeedleImage
+meterNeedle.x = 780
+meterNeedle.y = 104
+meterNeedle.scale = [0.5,0.5]
+display(4).sprites.push meterNeedle
+
+meterCover = new Sprite
+meterCover.image = meterCoverImage
+meterCover.x = 780
+meterCover.y = 140
+meterCover.scale = [0.5,0.5]
+display(4).sprites.push meterCover
+
+meterGlass = new Sprite
+meterGlass.image = meterGlassImage
+meterGlass.x = 780
+meterGlass.y = 140
+meterGlass.scale = [0.5,0.5]
+display(4).sprites.push meterGlass
+
 wasDown = false
-knobClicked = false
-lastMousePosition = {"x":-1,"y":-1}
-lastRotation = 0
 while true
     mouseDown = mouse.button
     if mouseDown and not wasDown then
         for toggle in toggles
             if toggle.containsMouse then toggle.toggleState
         end for
-        if knob.bounds.contains(mouse) then
-            knobClicked = true
-            lastMousePosition.x = mouse.x
-            lastMousePosition.y = mouse.y
-            lastRotation = knob.rotation
-        end if
-    else if mouseDown and wasDown and knobClicked then
-        knob.rotate lastRotation - (mouse.x - lastMousePosition.x)
-        knob.knobSprite.rotation = knob.rotation
+        for knob in knobs
+            knob.checkClick
+        end for
+    else if mouseDown and wasDown then
+        for knob in knobs
+            knob.checkRotate
+        end for
     else if not mouseDown and wasDown then
-        knobClicked = false
+        for knob in knobs
+            knob.clicked = false
+        end for
     end if
+    currentValue = calculateOutputValue
+    currentValue = currentValue/160 * 50
+    meterNeedle.rotation = currentValue
     wasDown = mouseDown
     yield
 end while
